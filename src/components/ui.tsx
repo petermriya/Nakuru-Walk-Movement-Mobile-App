@@ -35,8 +35,11 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 /* ───────────── Layout ───────────── */
 
+/** A screen. The bottom space is exactly the tab dock's height plus a small gap (the dock sits
+    max(safe area, 12px) from the bottom and is 68px tall), so the last card clears the dock and a
+    screen that fits never scrolls just to show empty ground. */
 export function Page({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <main className={`mx-auto w-full max-w-[560px] px-4 pt-[max(env(safe-area-inset-top),12px)] pb-32 ${className}`}>{children}</main>;
+  return <main className={`mx-auto w-full max-w-[560px] px-4 pt-[max(env(safe-area-inset-top),12px)] pb-[calc(max(env(safe-area-inset-bottom),12px)+84px)] ${className}`}>{children}</main>;
 }
 
 /** The title row at the top of a tab screen. */
