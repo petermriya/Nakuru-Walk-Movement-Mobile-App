@@ -264,10 +264,9 @@ export const listings = pgTable(
   (t) => [index("listings_club_idx").on(t.clubId, t.postedAt), index("listings_user_idx").on(t.userId)],
 );
 
-/** Photos on posts and listings, shrunk on the phone before they're sent. Since Dec 2026
-    they live in a private Vercel Blob store (blobPath) and only the row is here, so they
-    don't fill the 1 GB database. Older photos, and new ones when the free Blob plan's monthly
-    uploads are nearly used up, keep their bytes here instead (see lib/photo-store.ts). */
+/** Photos on posts and listings, shrunk on the phone before they're sent, and kept here:
+    Peter's apps use only free Vercel and free Postgres, no file service (Dec 2026). They stay
+    small (see photo-picker.tsx), and lib/storage.ts stops new photos before the free 1 GB fills. */
 export const photos = pgTable(
   "photos",
   {
@@ -278,28 +277,11 @@ export const photos = pgTable(
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     position: integer("position").notNull().default(0),
     mime: text("mime").notNull(),
-    bytes: bytea("bytes"),
-    /** Where the photo is in the Blob store, when it's there. */
-    blobPath: text("blob_path"),
+    bytes: bytea("bytes").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("photos_post_idx").on(t.postId), index("photos_listing_idx").on(t.listingId), index("photos_user_idx").on(t.userId)],
 );
-
-/** Blob files whose photo row is gone (a post, item or account was deleted). A database
-    trigger adds them (scripts/dec-2026-scaling.sql), so deletes that cascade are caught too;
-    the hourly job deletes the files (free on Blob) and empties this list. */
-export const blobTrash = pgTable("blob_trash", {
-  path: text("path").primaryKey(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-/** Uploads to Blob per day. The free plan allows 2,000 uploads-type operations a month and
-    blocks the store for 30 days past that, so the app keeps its own count and stops short. */
-export const blobUsage = pgTable("blob_usage", {
-  day: date("day").primaryKey(),
-  uploads: integer("uploads").notNull().default(0),
-});
 
 /** Recent tries at things that have a rate limit (lib/rate-limit.ts). Kept two days. */
 export const rateEvents = pgTable(

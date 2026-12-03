@@ -1,9 +1,8 @@
 import { getSession } from "@/lib/auth";
 import { membershipOf } from "@/lib/club";
-import { readPhoto } from "@/lib/photo-store";
 import { photoData } from "@/lib/queries";
 
-/* A photo from a post or a market item, from Blob or (older ones) the database.
+/* A photo from a post or a market item, kept small in the database.
    Only members of the club it belongs to can load it. Photos never change, so the
    phone keeps its copy for a year and asks again only if it lost it. */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -14,9 +13,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   if (!m) return new Response(null, { status: 403 });
   const photo = await photoData(id, m.club.id);
   if (!photo) return new Response(null, { status: 404 });
-  const body = await readPhoto(photo);
-  if (!body) return new Response(null, { status: 404 });
-  return new Response(body, {
+  return new Response(new Uint8Array(photo.bytes), {
     headers: {
       "Content-Type": photo.mime,
       "Cache-Control": "private, max-age=31536000, immutable",

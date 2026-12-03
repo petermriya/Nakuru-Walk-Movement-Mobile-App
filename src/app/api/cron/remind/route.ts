@@ -1,7 +1,6 @@
 import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { clubMembers, clubs, pushSubscriptions, rsvps, walks } from "@/db/schema";
-import { emptyBin } from "@/lib/photo-store";
 import { forgetOldTries } from "@/lib/rate-limit";
 import { pushReady, sendToMany } from "@/lib/push";
 import { reminderNote } from "@/lib/reminders";
@@ -14,13 +13,9 @@ import { dueReminder } from "@/lib/time";
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
-  // Delete Blob files whose photos are gone (deleting is free). Never stops the reminders.
-  const binned = await emptyBin().catch((e) => {
-    console.error("[cron] emptying the photo bin failed", e);
-    return 0;
-  });
+  // Forget old rate-limit tries. Never stops the reminders.
   await forgetOldTries().catch((e) => console.error("[cron] forgetting old tries failed", e));
-  if (!pushReady) return Response.json({ ok: false, reason: "push keys not set", binned });
+  if (!pushReady) return Response.json({ ok: false, reason: "push keys not set" });
 
   const now = new Date();
   const soon = await db
@@ -53,5 +48,5 @@ export async function GET(req: Request) {
       report.push({ walk: walk.title, kind, sent: -1 });
     }
   }
-  return Response.json({ ok: true, report, binned });
+  return Response.json({ ok: true, report });
 }

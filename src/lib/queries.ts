@@ -190,7 +190,7 @@ export async function listingData(listingId: string, clubId: string) {
 export async function photoData(photoId: string, clubId: string) {
   if (!isId(photoId)) return null;
   const [row] = await db
-    .select({ mime: photos.mime, bytes: photos.bytes, blobPath: photos.blobPath })
+    .select({ mime: photos.mime, bytes: photos.bytes })
     .from(photos)
     .leftJoin(posts, eq(posts.id, photos.postId))
     .leftJoin(listings, eq(listings.id, photos.listingId))

@@ -1,31 +1,4 @@
--- Dec 2026 scaling changes: photos move to Vercel Blob, counts get indexes, and rate limits get a log. Safe to run again.
--- Every change here only adds: old code keeps working while it runs.
-alter table photos alter column bytes drop not null;
-alter table photos add column if not exists blob_path text;
-
-create table if not exists blob_trash (
-  path text primary key,
-  created_at timestamptz not null default now()
-);
-
-create table if not exists blob_usage (
-  day date primary key,
-  uploads integer not null default 0
-);
-
--- When a photo row goes (directly, or because its post, item or account was deleted),
--- remember its Blob file so the hourly job can delete it.
-create or replace function photos_blob_trash() returns trigger language plpgsql as $$
-begin
-  if old.blob_path is not null then
-    insert into blob_trash (path) values (old.blob_path) on conflict do nothing;
-  end if;
-  return old;
-end $$;
-
-drop trigger if exists photos_blob_trash on photos;
-create trigger photos_blob_trash after delete on photos for each row execute function photos_blob_trash();
-
+-- Dec 2026 scaling changes: indexes for the unread counts and a log for rate limits. Safe to run again.
 -- Indexes that keep the unread counts cheap as the feed grows.
 create index if not exists posts_user_idx on posts (user_id);
 create index if not exists replies_user_idx on replies (user_id);

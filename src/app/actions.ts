@@ -10,8 +10,8 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { db } from "@/db";
-import { binPaths, storePhotos } from "@/lib/photo-store";
 import { limited } from "@/lib/rate-limit";
+import { roomForPhotos } from "@/lib/storage";
 import { attendance, blocks, campaigns, chats, clubBans, clubMembers, clubs, listings, messages, photos, postLikes, posts, pushSubscriptions, replies, replyLikes, rsvps, user, walks } from "@/db/schema";
 import { auth, requireUser } from "@/lib/auth";
 import { membershipOf, requireAdmin, requireMember } from "@/lib/club";
@@ -95,20 +95,18 @@ export async function saveProfile(_: unknown, form: FormData): Promise<Result> {
     const slow = await limited(me.id, "photoChange");
     if (slow) return slow;
   }
-  const stored = await storePhotos(pics.slice(0, 1));
-
-  await keepOrBin(stored, () => db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     let image: string | null | undefined;
     if (pics.length || removePhoto) {
       await tx.delete(photos).where(eq(photos.userId, me.id));
       image = null;
       if (pics.length) {
-        const [ph] = await tx.insert(photos).values({ userId: me.id, ...stored[0] }).returning({ id: photos.id });
+        const [ph] = await tx.insert(photos).values({ userId: me.id, ...pics[0] }).returning({ id: photos.id });
         image = `/api/photo/${ph.id}`;
       }
     }
     await tx.update(user).set({ name, phone, bio, ...(image !== undefined ? { image } : {}), updatedAt: new Date() }).where(eq(user.id, me.id));
-  }));
+  });
   // The signed-in copy of their name and photo is kept for a few minutes; read it afresh so every screen shows the new one now.
   try {
     await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true } });
@@ -159,6 +157,7 @@ type Photo = { mime: string; bytes: Buffer };
 async function readPhotos(form: FormData): Promise<Photo[] | { error: string }> {
   const files = form.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length > MAX_PHOTOS) return { error: `Up to ${MAX_PHOTOS} photos.` };
+  if (files.length && !(await roomForPhotos())) return { error: "The club’s photo space is full for now. Post without photos, and tell an admin." };
   const out: Photo[] = [];
   for (const f of files) {
     if (f.size > PHOTO_MAX_BYTES) return { error: "That photo is too large. Try another one." };
@@ -168,16 +167,6 @@ async function readPhotos(form: FormData): Promise<Photo[] | { error: string }> 
     out.push({ mime, bytes });
   }
   return out;
-}
-
-/** Save something with photos already sent to Blob; if the save fails, bin those files. */
-async function keepOrBin<T>(stored: { blobPath: string | null }[], save: () => Promise<T>): Promise<T> {
-  try {
-    return await save();
-  } catch (e) {
-    await binPaths(stored.map((p) => p.blobPath)).catch(() => {});
-    throw e;
-  }
 }
 
 /* ───────────── The club feed ───────────── */
@@ -204,12 +193,11 @@ export async function createPost(_: unknown, form: FormData): Promise<Result> {
   if (n >= 20) return { error: "That’s a lot of posts for one day. Try again tomorrow." };
   const slow = await limited(me.id, "post");
   if (slow) return slow;
-  const stored = await storePhotos(pics);
-  const postId = await keepOrBin(stored, () => db.transaction(async (tx) => {
+  const postId = await db.transaction(async (tx) => {
     const [p] = await tx.insert(posts).values({ clubId: club.id, userId: me.id, body: parsed.value }).returning({ id: posts.id });
-    if (stored.length) await tx.insert(photos).values(stored.map((ph, i) => ({ postId: p.id, position: i, ...ph })));
+    if (pics.length) await tx.insert(photos).values(pics.map((ph, i) => ({ postId: p.id, position: i, ...ph })));
     return p.id;
-  }));
+  });
   refreshFeed();
   // Tell everyone else in the club, after the poster already has their answer.
   const note = postNote({ id: postId, authorName: await nameNow(me.id, me.name), body: parsed.value, photoCount: pics.length });
@@ -334,12 +322,11 @@ export async function createListing(_: unknown, form: FormData): Promise<Result>
   const pics = await readPhotos(form);
   if ("error" in pics) return pics;
   if ((await liveCount(me.id)) >= MAX_LIVE_LISTINGS) return { error: `You can have ${MAX_LIVE_LISTINGS} items up at a time. Mark one as sold or take one down first.` };
-  const stored = await storePhotos(pics);
-  const id = await keepOrBin(stored, () => db.transaction(async (tx) => {
+  const id = await db.transaction(async (tx) => {
     const [l] = await tx.insert(listings).values({ ...parsed.value, clubId: club.id, userId: me.id }).returning({ id: listings.id });
-    if (stored.length) await tx.insert(photos).values(stored.map((ph, i) => ({ listingId: l.id, position: i, ...ph })));
+    if (pics.length) await tx.insert(photos).values(pics.map((ph, i) => ({ listingId: l.id, position: i, ...ph })));
     return l.id;
-  }));
+  });
   refreshMarket();
   redirect(`/market/${id}?posted=1`);
 }
@@ -357,14 +344,13 @@ export async function updateListing(_: unknown, form: FormData): Promise<Result>
     const slow = await limited(me.id, "photoChange");
     if (slow) return slow;
   }
-  const stored = await storePhotos(pics);
-  await keepOrBin(stored, () => db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     await tx.update(listings).set(parsed.value).where(eq(listings.id, l.id));
-    if (stored.length) {
+    if (pics.length) {
       await tx.delete(photos).where(eq(photos.listingId, l.id));
-      await tx.insert(photos).values(stored.map((ph, i) => ({ listingId: l.id, position: i, ...ph })));
+      await tx.insert(photos).values(pics.map((ph, i) => ({ listingId: l.id, position: i, ...ph })));
     }
-  }));
+  });
   refreshMarket(l.id);
   redirect(`/market/${l.id}?saved=1`);
 }

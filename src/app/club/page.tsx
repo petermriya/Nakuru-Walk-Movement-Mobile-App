@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { Avatar, Icon, Page, Section, TabBar } from "@/components/ui";
 import { requireAdmin } from "@/lib/club";
+import { databaseMb, DB_LIMIT_MB, PHOTO_STOP_MB } from "@/lib/storage";
 import { timeAgo } from "@/lib/market";
 import { clubMembersList, removedMembers } from "@/lib/queries";
 import { JoinLink, LetBackIn, MemberActions, NewLinkButton } from "./parts";
@@ -12,7 +13,8 @@ export default async function Club({ searchParams }: PageProps<"/club">) {
   const { me, club } = await requireAdmin();
   const { q } = await searchParams;
   const term = typeof q === "string" ? q.slice(0, 60) : "";
-  const [{ rows, total }, removed] = await Promise.all([clubMembersList(club.id, term), removedMembers(club.id)]);
+  const [{ rows, total }, removed, usedMb] = await Promise.all([clubMembersList(club.id, term), removedMembers(club.id), databaseMb()]);
+  const full = usedMb >= PHOTO_STOP_MB;
   const now = new Date();
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
@@ -37,6 +39,24 @@ export default async function Club({ searchParams }: PageProps<"/club">) {
           <span className="flex-1 text-[16px] font-semibold">Special days and campaigns</span>
           <Icon.chevron className="size-5 text-faint" />
         </Link>
+      </Section>
+
+      {/* The free database holds 1 GB; photos fill most of it. New photos stop at PHOTO_STOP_MB. */}
+      <Section title="Space">
+        <div className="panel p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="display text-[26px]">{usedMb} MB</p>
+            <p className="text-[14px] text-muted">of {DB_LIMIT_MB} MB free plan</p>
+          </div>
+          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`${Math.round((usedMb / DB_LIMIT_MB) * 100)}% used`}>
+            <div className={`h-full rounded-full ${full ? "bg-negative" : usedMb > PHOTO_STOP_MB * 0.75 ? "bg-sun" : "bg-accent"}`} style={{ width: `${Math.min(100, Math.max(2, (usedMb / DB_LIMIT_MB) * 100))}%` }} />
+          </div>
+          <p className="mt-3 text-[14px] leading-snug text-muted">
+            {full
+              ? "Full for new photos. Posts and items still go up without them. Ask Peter about removing old photos or a bigger plan."
+              : `Photos take most of the space. New photos stop at ${PHOTO_STOP_MB} MB so the app never runs out.`}
+          </p>
+        </div>
       </Section>
 
       <Section title="Members">

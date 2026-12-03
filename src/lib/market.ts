@@ -149,7 +149,8 @@ export const countText = (n: number, one: string, many: string) => `${n} ${n ===
 
 /* ───────────── Photos ───────────── */
 
-export const PHOTO_MAX_BYTES = 900_000;
+/** Phones send 120 to 420 KB (photo-picker.tsx); anything bigger isn't from the app. */
+export const PHOTO_MAX_BYTES = 500_000;
 
 /** Is this really a JPEG, PNG or WebP? Looks at the first bytes, not the name. */
 export function photoType(b: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {

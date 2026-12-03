@@ -5,7 +5,7 @@ import { rateEvents } from "@/db/schema";
 
 /* Limits on how fast one person can repeat something, so a stuck phone, a script or a
    bad actor can't flood the club, guess a check-in code, or use up the free plans'
-   allowances (database space, Blob uploads, notifications). Kept in Postgres, since
+   allowances (database space, connections, notifications). Kept in Postgres, since
    Vercel runs many server copies and a limit in memory would only count one of them.
    Generous on purpose: a real member should never meet one. */
 export const LIMITS = {

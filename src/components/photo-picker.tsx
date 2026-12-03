@@ -3,17 +3,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui";
 
-/** Shrinks a phone photo before it's sent: longest side 1400px, JPEG, well under 1 MB. */
+/** Shrinks a phone photo before it's sent: longest side 1280px, JPEG, usually 120 to 250 KB.
+    Photos live in the free 1 GB database (no file service), so small matters: at ~200 KB
+    the club can keep about 4,000 photos. Still sharp on any phone screen. */
 export async function shrink(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  for (const [side, quality] of [[1400, 0.82], [1100, 0.74], [900, 0.62]] as const) {
+  for (const [side, quality, most] of [[1280, 0.72, 260_000], [1080, 0.66, 260_000], [900, 0.6, 300_000], [720, 0.55, 420_000]] as const) {
     const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
     canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
-    if (blob && blob.size <= 800_000) return new File([blob], "photo.jpg", { type: "image/jpeg" });
+    if (blob && blob.size <= most) return new File([blob], "photo.jpg", { type: "image/jpeg" });
   }
   throw new Error("too large");
 }
