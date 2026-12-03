@@ -6,12 +6,12 @@ import { OpenInBrowser } from "@/components/open-in-browser";
 import { Logo } from "@/components/logo";
 import { PushSync } from "@/components/push-sync";
 import { RouteLine } from "@/components/route-line";
-import { Empty, Icon, Page, Section, TabBar } from "@/components/ui";
+import { Empty, firstName, Icon, Page, Section, TabBar } from "@/components/ui";
 import { WalkChips, WalkRow } from "@/components/walk-bits";
 import { requireMember } from "@/lib/club";
 import { homeData } from "@/lib/queries";
 import { kmText } from "@/lib/record";
-import { formatTime, relativeDay } from "@/lib/time";
+import { countdown, formatDay, formatTime } from "@/lib/time";
 
 export const metadata = { title: "Walks" };
 
@@ -32,15 +32,15 @@ export default async function Home({ searchParams }: PageProps<"/home">) {
   return (
     <Page>
       <PushSync />
-      <header className="flex h-14 items-center gap-3">
-        <Logo size={34} />
-        <p className="min-w-0 flex-1 truncate text-[16px] leading-tight font-bold">
-          {club.name}
-          <span className="block text-[13px] font-medium text-muted">{greeting(now)}{me.name.trim() ? `, ${me.name.trim().split(/\s+/)[0]}` : ""}</span>
-        </p>
+      <header className="flex items-center gap-3 pt-2">
+        <Logo size={40} />
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow truncate text-faint">{club.name}</p>
+          <p className="display mt-1 truncate text-[25px]">{greeting(now)}{me.name.trim() ? `, ${firstName(me.name)}` : ""}</p>
+        </div>
         {admin && (
-          <Link href="/walks/new" className="btn btn-sm gap-1.5" aria-label="Plan a walk">
-            <Icon.plus className="size-4" /> Walk
+          <Link href="/walks/new" className="icon-btn icon-btn-raised" aria-label="Plan a walk">
+            <Icon.plus className="size-5" />
           </Link>
         )}
       </header>
@@ -49,7 +49,7 @@ export default async function Home({ searchParams }: PageProps<"/home">) {
 
       {joined && (
         <p className="panel rise mt-3 p-5 text-[16px]" role="status">
-          <span className="font-semibold">Welcome{me.name.trim() ? `, ${me.name.trim().split(/\s+/)[0]}` : ""}!</span> You’re in Nakuru Walk Movement. Here’s what’s coming up.
+          <span className="font-semibold">Welcome{me.name.trim() ? `, ${firstName(me.name)}` : ""}!</span> You’re in Nakuru Walk Movement. Here’s what’s coming up.
         </p>
       )}
 
@@ -61,27 +61,43 @@ export default async function Home({ searchParams }: PageProps<"/home">) {
       )}
 
       {next ? (
-        <article className="panel mt-4 overflow-hidden">
-          <Link href={`/w/${next.walk.id}`} className="hero block px-5 pt-5 pb-6">
-            <p className="flex items-baseline justify-between gap-3 text-[15px] font-semibold text-white/85">
-              <span>{relativeDay(next.walk.startsAt, now)}, {formatTime(next.walk.startsAt)}</span>
-              <span className="display text-[26px] text-white">{kmText(next.walk.distanceKm)}</span>
-            </p>
-            <h1 className="display mt-3 text-[40px]">{next.walk.title}</h1>
+        <article className="hero rise mt-5 rounded-[32px] shadow-lift">
+          <Link href={`/w/${next.walk.id}`} className="block px-6 pt-6 pb-2">
+            <div className="flex items-center justify-between gap-3">
+              <span className="eyebrow inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sun">
+                <span className="size-1.5 rounded-full bg-sun" aria-hidden /> Next walk · {countdown(next.walk.startsAt, now)}
+              </span>
+              <Icon.chevron className="size-5 text-white/60" />
+            </div>
+            <h1 className="display mt-5 text-[44px]">{next.walk.title}</h1>
+            <dl className="mt-5 grid grid-cols-3 gap-2 border-y border-white/12 py-4">
+              <div>
+                <dt className="eyebrow text-white/55">Day</dt>
+                <dd className="mt-1 text-[15px] font-semibold">{formatDay(next.walk.startsAt)}</dd>
+              </div>
+              <div>
+                <dt className="eyebrow text-white/55">Start</dt>
+                <dd className="mt-1 text-[15px] font-semibold">{formatTime(next.walk.startsAt)}</dd>
+              </div>
+              <div>
+                <dt className="eyebrow text-white/55">Distance</dt>
+                <dd className="display mt-0.5 text-[24px] text-sun">{kmText(next.walk.distanceKm)}</dd>
+              </div>
+            </dl>
             <div className="mt-5">
               <RouteLine stops={next.walk.places.length >= 2 ? next.walk.places : [next.walk.meetingPoint, ...next.walk.places]} />
             </div>
-            <p className="mt-4 flex items-center gap-1.5 text-[15px] text-white/90">
-              <Icon.pin className="size-4.5 shrink-0" /> <span className="truncate">Meet at {next.walk.meetingPoint}</span>
+            <p className="mt-5 flex items-center gap-1.5 text-[15px] text-white/85">
+              <Icon.pin className="size-4.5 shrink-0 text-sun" /> <span className="truncate">Meet at {next.walk.meetingPoint}</span>
             </p>
           </Link>
-          <div className="space-y-4 p-5">
-            <WalkChips dressCode={next.walk.dressCode} campaign={next.campaign} />
-            <ComingButton walkId={next.walk.id} mine={next.mine} count={next.coming} />
+          <div className="space-y-4 px-6 pt-4 pb-6">
+            <WalkChips dressCode={next.walk.dressCode} campaign={next.campaign} tone="dark" />
+            <ComingButton walkId={next.walk.id} mine={next.mine} count={next.coming} tone="dark" />
           </div>
         </article>
       ) : (
-        <div className="mt-4">
+        <div className="mt-5">
           <Empty title="No walk planned yet">
             {admin ? <Link href="/walks/new" className="font-semibold text-accent">Plan the next walk</Link> : "The admins will post the next walk here. It usually goes up during the week."}
           </Empty>
@@ -100,7 +116,7 @@ export default async function Home({ searchParams }: PageProps<"/home">) {
           <div className="panel divide-y divide-line">
             {later.map((u) => (
               <WalkRow key={u.walk.id} id={u.walk.id} title={u.walk.title} startsAt={u.walk.startsAt} km={u.walk.distanceKm} cancelled={u.walk.cancelled} now={now}
-                right={u.mine ? <span className="chip bg-accent-soft text-accent-deep"><Icon.check className="size-3.5" /> Coming</span> : null} />
+                right={u.mine ? <span className="chip bg-sun-soft text-sun-deep"><Icon.check className="size-3.5" /> Coming</span> : null} />
             ))}
           </div>
         </Section>

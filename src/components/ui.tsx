@@ -42,8 +42,8 @@ export function Page({ children, className = "" }: { children: ReactNode; classN
 /** The title row at the top of a tab screen. */
 export function TopBar({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className="flex min-h-14 items-center gap-3 pt-2">
-      <h1 className="display min-w-0 flex-1 truncate text-[30px]">{title}</h1>
+    <header className="flex min-h-16 items-center gap-3 pt-3">
+      <h1 className="display min-w-0 flex-1 truncate text-[36px]">{title}</h1>
       {children}
     </header>
   );
@@ -60,8 +60,8 @@ export function BackLink({ href, label }: { href: string; label: string }) {
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="panel px-6 py-10 text-center">
-      <p className="text-[17px] font-semibold">{title}</p>
+    <div className="rounded-[var(--radius-card)] border border-dashed border-control px-6 py-10 text-center">
+      <p className="display text-[22px]">{title}</p>
       {children && <div className="mt-2 text-[15px] text-muted">{children}</div>}
     </div>
   );
@@ -71,7 +71,7 @@ export function Section({ title, children, action }: { title: string; children: 
   return (
     <section className="mt-9">
       <div className="mb-3 flex items-center justify-between px-1">
-        <h2 className="text-[17px] font-bold tracking-[-0.01em]">{title}</h2>
+        <h2 className="display text-[22px]">{title}</h2>
         {action}
       </div>
       {children}

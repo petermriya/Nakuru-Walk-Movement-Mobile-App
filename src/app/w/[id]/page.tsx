@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/w/[id]">) {
 function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <div className="flex gap-3 px-5 py-3.5">
-      <span className="mt-0.5 text-accent">{icon}</span>
+      <span className="mt-0.5 flex size-8 shrink-0 -translate-y-1 items-center justify-center rounded-full bg-sun-soft text-sun-deep">{icon}</span>
       <div className="min-w-0 flex-1 text-[16px]">{children}</div>
     </div>
   );
@@ -42,13 +42,21 @@ export default async function WalkPage({ params }: PageProps<"/w/[id]">) {
 
       {walk.cancelled && <p className="panel mt-2 border border-negative/30 p-4 text-[15px] font-semibold text-negative">This walk is called off.</p>}
 
-      <p className="mt-3 text-[15px] font-semibold text-accent">
-        {formatLongDay(walk.startsAt)}, {formatTime(walk.startsAt)}
-      </p>
-      <h1 className="display mt-1.5 text-[38px]">{walk.title}</h1>
-      <div className="mt-4">
-        <WalkChips dressCode={walk.dressCode} campaign={campaign?.name} />
-      </div>
+      <header className="hero rise mt-2 rounded-[32px] px-6 pt-6 pb-6 shadow-lift">
+        <p className="eyebrow text-sun">{formatLongDay(walk.startsAt)} · {formatTime(walk.startsAt)}</p>
+        <h1 className="display mt-3 text-[42px]">{walk.title}</h1>
+        <p className="display mt-4 text-[30px] text-sun">{kmText(walk.distanceKm)}</p>
+        {walk.places.length >= 2 && (
+          <div className="mt-5">
+            <RouteLine stops={walk.places} />
+          </div>
+        )}
+        {(walk.dressCode || campaign) && (
+          <div className="mt-5">
+            <WalkChips dressCode={walk.dressCode} campaign={campaign?.name} tone="dark" />
+          </div>
+        )}
+      </header>
 
       {/* Your part */}
       {!walk.cancelled && (
@@ -56,7 +64,7 @@ export default async function WalkPage({ params }: PageProps<"/w/[id]">) {
           {myKm != null ? (
             <>
               <p className="text-[14px] font-semibold text-muted">You were there</p>
-              <p className="display mt-1 text-[32px] text-accent">{kmText(myKm)}</p>
+              <p className="display mt-1 text-[40px] text-accent">{kmText(myKm)}</p>
               <p className="mt-1 text-[15px] text-muted">Added to your record. Well walked!</p>
             </>
           ) : started && !dayOf ? (
@@ -74,13 +82,7 @@ export default async function WalkPage({ params }: PageProps<"/w/[id]">) {
       <div className="panel mt-4 divide-y divide-line">
         <Line icon={<Icon.route className="size-5" />}>
           <span className="font-semibold">{kmText(walk.distanceKm)}</span>
-          {walk.places.length >= 2 ? (
-            <div className="mt-3 mb-1 pr-1">
-              <RouteLine tone="dark" stops={walk.places} />
-            </div>
-          ) : (
-            walk.places.length > 0 && <p className="text-[15px] text-muted">{walk.places[0]}</p>
-          )}
+          {walk.places.length > 0 && <p className="text-[15px] text-muted">{walk.places.join(" → ")}</p>}
         </Line>
         <Line icon={<Icon.pin className="size-5" />}>
           <p>Meet at <span className="font-semibold">{walk.meetingPoint}</span></p>
@@ -115,7 +117,7 @@ export default async function WalkPage({ params }: PageProps<"/w/[id]">) {
         </div>
       ) : started && (admin || isSweep) ? (
         <div className="panel mt-4 p-5">
-          <p className="mb-4 text-[17px] font-bold">{isSweep ? "You’re at the back today" : "End of walk"}</p>
+          <p className="display mb-4 text-[22px]">{isSweep ? "You’re at the back today" : "End of walk"}</p>
           <FinishForm walkId={walk.id} there={there} />
         </div>
       ) : isSweep ? (
@@ -124,7 +126,7 @@ export default async function WalkPage({ params }: PageProps<"/w/[id]">) {
 
       {admin && (
         <section className="mt-8">
-          <h2 className="mb-3 px-1 text-[17px] font-bold">For admins</h2>
+          <h2 className="display mb-3 px-1 text-[22px]">For admins</h2>
           <div className="panel p-5">
             <div className="grid grid-cols-2 gap-3 text-center">
               <div className="rounded-2xl bg-surface-2 p-3">

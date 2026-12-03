@@ -32,11 +32,11 @@ export default async function Market({ searchParams }: PageProps<"/market">) {
       </TopBar>
 
       {open ? (
-        <div className="mt-3 flex items-center gap-4 rounded-[24px] bg-bloom-soft p-5 ring-1 ring-bloom/20">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-bloom text-white shadow-[0_6px_16px_-6px_rgb(217_139_28/0.8)]"><Icon.bag className="size-6" /></span>
+        <div className="mt-3 flex items-center gap-4 rounded-[24px] bg-sun-soft p-5 ring-1 ring-sun/40">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sun text-night shadow-[0_6px_16px_-6px_rgb(217_139_28/0.8)]"><Icon.bag className="size-6" /></span>
           <div className="min-w-0">
-            <p className="display text-[22px] text-bloom-deep">It’s market day</p>
-            <p className="mt-1 text-[15px] leading-snug text-bloom-deep">Put your items up today, free. They stay up for a week.</p>
+            <p className="display text-[22px] text-sun-deep">It’s market day</p>
+            <p className="mt-1 text-[15px] leading-snug text-sun-deep">Put your items up today, free. They stay up for a week.</p>
           </div>
         </div>
       ) : (

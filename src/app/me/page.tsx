@@ -47,22 +47,38 @@ export default async function Profile() {
       </header>
 
       <section className="mt-9">
-        <h2 className="text-[17px] font-bold">Your walking</h2>
-        <p className="text-[14px] text-muted">Only you can see this.</p>
-        <div className="mt-4 rounded-[24px] bg-accent-soft p-5">
-          <p className="display text-[44px] text-accent-deep">{done.length ? `${kmText(total)} with the club` : "Your first walk is next"}</p>
-          {done.length > 0 && (
-            <p className="mt-2 text-[16px] text-accent-deep/85">
-              {done.length} {done.length === 1 ? "walk" : "walks"}, {places.length} {places.length === 1 ? "place" : "places"}
-            </p>
+        <div className="flex items-baseline justify-between px-1">
+          <h2 className="display text-[22px]">Your walking</h2>
+          <p className="text-[13px] text-muted">Only you can see this</p>
+        </div>
+        <div className="hero mt-3 rounded-[28px] p-6 shadow-lift">
+          {done.length ? (
+            <>
+              <p className="eyebrow text-white/60">With the club</p>
+              <p className="display mt-2 text-[64px] leading-none text-sun">{kmText(total)}</p>
+              <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-white/12 pt-4">
+                <div>
+                  <dt className="eyebrow text-white/55">Walks</dt>
+                  <dd className="display mt-1 text-[30px]">{done.length}</dd>
+                </div>
+                <div>
+                  <dt className="eyebrow text-white/55">Places</dt>
+                  <dd className="display mt-1 text-[30px]">{places.length}</dd>
+                </div>
+              </dl>
+              {next && (
+                <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-white/[0.08] p-4 text-[15px] text-white/90">
+                  <Icon.flag className="mt-0.5 size-[18px] shrink-0 text-sun" />
+                  <span><span className="font-semibold text-white">Next: {next.title}.</span> {next.line}</span>
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="display text-[36px]">Your first walk is next</p>
+              <p className="mt-2 text-[15px] text-white/80">Check in at a walk and your kilometres, places and milestones start here.</p>
+            </>
           )}
-          {next && done.length > 0 && (
-            <p className="mt-4 flex items-start gap-2 border-t border-accent/15 pt-4 text-[15px] text-accent-deep">
-              <Icon.flag className="mt-0.5 size-[18px] shrink-0" />
-              <span><span className="font-semibold">Next: {next.title}.</span> {next.line}</span>
-            </p>
-          )}
-          {done.length === 0 && <p className="mt-2 text-[15px] text-accent-deep/85">Check in at a walk and your kilometres, places and milestones start here.</p>}
         </div>
       </section>
 
@@ -71,7 +87,7 @@ export default async function Profile() {
           <ul className="panel divide-y divide-line">
             {reached.map((m) => (
               <li key={m.key} className="flex items-center gap-3.5 px-5 py-3.5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-bloom-soft text-bloom-deep"><Icon.check className="size-[18px]" /></span>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sun-soft text-sun-deep"><Icon.flag className="size-[18px]" /></span>
                 <span className="min-w-0">
                   <span className="block text-[16px] font-semibold">{m.title}</span>
                   <span className="block text-[14px] leading-snug text-muted">{m.line}</span>
@@ -86,7 +102,7 @@ export default async function Profile() {
         <Section title="Places walked">
           <div className="flex flex-wrap gap-2">
             {places.map((p) => (
-              <span key={p} className="chip h-9 bg-surface px-3.5 text-[14px] shadow-card"><Icon.pin className="size-4 text-accent" /> {p}</span>
+              <span key={p} className="chip h-9 bg-surface px-3.5 text-[14px] shadow-card"><Icon.pin className="size-4 text-sun-deep" /> {p}</span>
             ))}
           </div>
         </Section>
@@ -102,7 +118,7 @@ export default async function Profile() {
                     <span className="block truncate text-[16px] font-semibold">{w.title}</span>
                     <span className="text-[14px] text-muted">{formatDay(w.startsAt)}</span>
                   </span>
-                  <span className="display text-[20px] text-accent">{kmText(w.km)}</span>
+                  <span className="display text-[22px] text-accent">{kmText(w.km)}</span>
                 </Link>
               </li>
             ))}

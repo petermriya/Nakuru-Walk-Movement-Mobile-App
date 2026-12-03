@@ -17,6 +17,7 @@ export default async function Welcome({ searchParams }: PageProps<"/welcome">) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pt-[12vh] pb-10">
       <Logo size={56} />
+      <p className="eyebrow mt-8 -mb-5 text-sun-deep">Nakuru Walk Movement</p>
       {removed ? (
         <>
           <h1 className="display mt-8 text-[36px]">You’re no longer in the club</h1>

@@ -6,7 +6,8 @@ import { Icon } from "@/components/ui";
 import { comingText } from "@/lib/record";
 
 /** One tap: "I'm coming". Tap again to take it back. */
-export function ComingButton({ walkId, mine, count, showCount = true }: { walkId: string; mine: boolean; count: number; showCount?: boolean }) {
+export function ComingButton({ walkId, mine, count, showCount = true, tone = "light" }: { walkId: string; mine: boolean; count: number; showCount?: boolean; tone?: "light" | "dark" }) {
+  const dark = tone === "dark";
   const [state, setState] = useOptimistic({ mine, count });
   const [, start] = useTransition();
   const flip = () =>
@@ -20,7 +21,7 @@ export function ComingButton({ walkId, mine, count, showCount = true }: { walkId
     });
   return (
     <div>
-      <button type="button" onClick={flip} aria-pressed={state.mine} className={`btn w-full ${state.mine ? "btn-done" : ""}`}>
+      <button type="button" onClick={flip} aria-pressed={state.mine} className={`btn h-14 w-full text-[17px] ${dark ? (state.mine ? "btn-glass" : "btn-sun") : state.mine ? "btn-done" : ""}`}>
         {state.mine ? (
           <>
             <Icon.check className="size-5" /> You’re coming
@@ -29,7 +30,7 @@ export function ComingButton({ walkId, mine, count, showCount = true }: { walkId
           "I’m coming"
         )}
       </button>
-      {showCount && <p className="mt-2 text-center text-[14px] text-muted">{comingText(state.count, state.mine)}{state.mine ? " Tap again if plans change." : ""}</p>}
+      {showCount && <p className={`mt-2.5 text-center text-[14px] ${dark ? "text-white/75" : "text-muted"}`}>{comingText(state.count, state.mine)}{state.mine ? " Tap again if plans change." : ""}</p>}
     </div>
   );
 }

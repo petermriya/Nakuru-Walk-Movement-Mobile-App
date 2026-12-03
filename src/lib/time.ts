@@ -115,3 +115,11 @@ export function formatLongDay(at: Date, tz = TZ) {
 
 /** Has the walk started (so the end-of-walk headcount makes sense)? */
 export const hasStarted = (startsAt: Date, now: Date) => now.getTime() >= startsAt.getTime();
+
+/** How far off a walk is, in club days: "Today", "Tomorrow", "In 3 days". */
+export function countdown(at: Date, now: Date, tz = TZ) {
+  const days = Math.round((Date.parse(`${utcToZoned(at, tz).day}T00:00:00Z`) - Date.parse(`${utcToZoned(now, tz).day}T00:00:00Z`)) / 86400000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return `In ${days} days`;
+}

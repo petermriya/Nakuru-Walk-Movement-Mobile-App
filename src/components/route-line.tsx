@@ -20,7 +20,7 @@ export function RouteLine({ stops, tone = "light" }: { stops: string[]; tone?: "
   }
   const light = tone === "light";
   const stroke = light ? "#ffffff" : "var(--accent)";
-  const fill = light ? "#0e4a2e" : "var(--surface)";
+  const fill = light ? "var(--night)" : "var(--surface)";
   const ends = light ? "text-white" : "text-ink";
   const middle = light ? "text-white/65" : "text-faint";
 

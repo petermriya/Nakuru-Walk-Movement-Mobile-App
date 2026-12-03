@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 
-// One family in two widths: condensed for titles and numbers (trail signs, club kit), normal for reading.
-const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
+// Bricolage Grotesque for titles and big numbers (a painted trail sign), Instrument Sans for reading.
+const display = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], axes: ["wdth", "opsz"] });
+const body = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
   title: { default: "Nakuru Walk", template: "%s | Nakuru Walk" },
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f1f4f2",
+  themeColor: "#f4f1ea",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -23,7 +24,7 @@ const installScript = `window.__install=null;addEventListener("beforeinstallprom
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-KE" className={`${archivo.variable} antialiased`}>
+    <html lang="en-KE" className={`${display.variable} ${body.variable} antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: installScript }} />
       </head>

@@ -42,17 +42,17 @@ export function useCounts() {
 }
 
 /** A small count on a tab or button. */
-export function Badge({ n, className = "" }: { n: number; className?: string }) {
+export function Badge({ n, className = "", ring = "ring-surface" }: { n: number; className?: string; ring?: string }) {
   const t = badgeText(n);
   if (!t) return null;
   return (
-    <span className={`pop pointer-events-none flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-negative px-1 text-[11px] leading-none font-bold text-white ring-2 ring-surface ${className}`} aria-hidden>
+    <span className={`pop pointer-events-none flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-negative px-1 text-[11px] leading-none font-bold text-white ring-2 ${ring} ${className}`} aria-hidden>
       {t}
     </span>
   );
 }
 
-/** A floating dock, so the screen's ground shows around it. */
+/** A floating dock in forest night, so the screen's ground shows around it. The tab you're on lights up in morning sun. */
 export function TabBar({ active, admin }: { active: Tab; admin: boolean }) {
   const counts = useCounts();
   const tabs = [
@@ -65,7 +65,7 @@ export function TabBar({ active, admin }: { active: Tab; admin: boolean }) {
   ] as const;
   return (
     <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(env(safe-area-inset-bottom),12px)]">
-      <div className="pointer-events-auto mx-auto flex max-w-[536px] rounded-[26px] bg-surface/88 p-1.5 shadow-lift ring-1 ring-ink/[0.06] backdrop-blur-xl">
+      <div className="pointer-events-auto mx-auto flex max-w-[536px] rounded-[28px] bg-night/94 p-1.5 shadow-lift ring-1 ring-white/[0.06] backdrop-blur-xl">
         {tabs.map((t) => {
           const on = t.key === active;
           const I = t.icon;
@@ -77,13 +77,13 @@ export function TabBar({ active, admin }: { active: Tab; admin: boolean }) {
               href={t.href}
               aria-current={on ? "page" : undefined}
               aria-label={n ? `${t.label}, ${n} new` : undefined}
-              className={`press flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-semibold transition-colors ${on ? "bg-accent-soft text-accent-deep" : "text-faint"}`}
+              className={`press flex h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[22px] text-[10.5px] font-semibold tracking-[-0.01em] transition-colors ${on ? "bg-white/[0.09] text-sun" : "text-white/60 hover:text-white/85"}`}
             >
               <span className="relative">
                 <I className="size-[22px]" />
-                <Badge n={n} className="absolute -top-1.5 left-[14px]" />
+                <Badge n={n} ring="ring-night" className="absolute -top-1.5 left-[14px]" />
               </span>
-              <span className="max-w-full truncate px-1">{t.label}</span>
+              <span className="max-w-full truncate">{t.label}</span>
             </Link>
           );
         })}

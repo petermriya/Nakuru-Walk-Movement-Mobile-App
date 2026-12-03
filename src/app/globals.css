@@ -1,27 +1,34 @@
 @import "tailwindcss";
 
-/* Nakuru Walk: morning mist over the lake for the ground, white for things you
-   read, the club's green jersey for actions, and Lake Nakuru flamingo pink only
-   for what needs your attention (counts, likes, market day). */
+/* Nakuru Walk, "first light on the escarpment": walks start at dawn, so the app
+   borrows that hour. Limestone ground, forest night for the big moments (the next
+   walk, the dock), the logo's morning sun for what's yours and what's next, and
+   Lake Nakuru flamingo pink only for what needs your attention (counts, likes). */
 :root {
-  --ground: #f1f4f2;
-  --surface: #ffffff;
-  --surface-2: #e8eeea;
-  --border: #dde4df;
-  --control: #b9c6bd;
-  --text: #0f1e17;
-  --muted: #4f5e56;
-  --faint: #67756c;
-  --accent: #157347;
-  --accent-deep: #0d4f30;
-  --accent-soft: #dceee3;
+  --ground: #f4f1ea;
+  --surface: #fffdf9;
+  --surface-2: #ede8dd;
+  --border: #e3dccd;
+  --control: #c9c0ad;
+  --text: #13261c;
+  --muted: #535e57;
+  --faint: #6b746e;
+  --accent: #17593a;
+  --accent-deep: #0e3d27;
+  --accent-soft: #e0ebe0;
+  --night: #0f241a;
+  --night-2: #183528;
+  --sun: #f2b445;
+  --sun-deep: #8a5410;
+  --sun-soft: #fbeccd;
   --bloom: #d9466f;
   --bloom-deep: #a92a50;
   --bloom-soft: #fbe4ea;
   --negative: #b42318;
   --whatsapp: #128c4a;
-  --hairline: 0 0 0 1px rgb(15 30 23 / 0.08);
-  --shadow-lift: 0 1px 2px rgb(15 30 23 / 0.06), 0 16px 36px -18px rgb(15 30 23 / 0.32);
+  --hairline: 0 0 0 1px rgb(19 38 28 / 0.07);
+  --shadow-soft: 0 1px 2px rgb(19 38 28 / 0.05), 0 10px 28px -16px rgb(19 38 28 / 0.22);
+  --shadow-lift: 0 2px 4px rgb(15 36 26 / 0.12), 0 22px 44px -18px rgb(15 36 26 / 0.55);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light;
 }
@@ -43,9 +50,15 @@
   --color-bloom-soft: var(--bloom-soft);
   --color-negative: var(--negative);
   --color-whatsapp: var(--whatsapp);
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
-  --radius-card: 20px;
-  --shadow-card: var(--hairline);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-sun: var(--sun);
+  --color-sun-deep: var(--sun-deep);
+  --color-sun-soft: var(--sun-soft);
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-instrument), system-ui, sans-serif;
+  --radius-card: 24px;
+  --shadow-card: var(--shadow-soft);
   --shadow-lift: var(--shadow-lift);
 }
 
@@ -82,12 +95,13 @@ a {
 }
 
 @layer components {
-  /* Titles and big numbers: the same family, condensed and heavy, like a trail sign. */
+    /* Titles and big numbers: Bricolage Grotesque, a little narrow and heavy, like a painted trail sign. */
   .display {
-    font-stretch: 72%;
+    font-family: var(--font-display);
+    font-stretch: 85%;
     font-weight: 750;
-    letter-spacing: -0.012em;
-    line-height: 0.98;
+    letter-spacing: -0.025em;
+    line-height: 0.96;
     text-wrap: balance;
   }
 
@@ -97,7 +111,7 @@ a {
   .btn {
     --btn-bg: var(--accent);
     --btn-fg: #ffffff;
-    --btn-hover: #12663f;
+    --btn-hover: #13502f;
     --btn-press: var(--accent-deep);
     display: inline-flex;
     align-items: center;
@@ -134,23 +148,39 @@ a {
   .btn-quiet {
     --btn-bg: var(--surface-2);
     --btn-fg: var(--text);
-    --btn-hover: #dfe7e2;
+    --btn-hover: #e5dfd1;
     --btn-press: var(--border);
   }
   /* White with a hairline: sign-in with another company (Google), on the misty ground. */
   .btn-white {
     --btn-bg: var(--surface);
     --btn-fg: var(--text);
-    --btn-hover: #f7f9f8;
+    --btn-hover: #faf7f0;
     --btn-press: var(--surface-2);
-    box-shadow: var(--hairline), 0 1px 2px rgb(15 30 23 / 0.05);
+    box-shadow: var(--hairline), 0 1px 2px rgb(19 38 28 / 0.05);
+  }
+  /* Morning sun on forest night: the one big action on a dark card ("I'm coming"). */
+  .btn-sun {
+    --btn-bg: var(--sun);
+    --btn-fg: var(--night);
+    --btn-hover: #f5c062;
+    --btn-press: #e3a332;
+    font-weight: 700;
+  }
+  /* See-through on a dark card: something already done, or a second choice there. */
+  .btn-glass {
+    --btn-bg: rgb(255 255 255 / 0.12);
+    --btn-fg: #ffffff;
+    --btn-hover: rgb(255 255 255 / 0.18);
+    --btn-press: rgb(255 255 255 / 0.24);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
   }
   /* Soft green: something you've already done, such as "You're coming". */
   .btn-done {
     --btn-bg: var(--accent-soft);
     --btn-fg: var(--accent-deep);
-    --btn-hover: #d1e8da;
-    --btn-press: #c6e2d0;
+    --btn-hover: #d4e4d5;
+    --btn-press: #c8dcc9;
   }
   /* Solid red: the final step of something that can't be undone. */
   .btn-danger {
@@ -201,9 +231,9 @@ a {
   .icon-btn-raised {
     --ib-bg: var(--surface);
     --ib-fg: var(--text);
-    --ib-hover: #f7f9f8;
+    --ib-hover: #faf7f0;
     --ib-press: var(--surface-2);
-    box-shadow: var(--hairline), 0 1px 2px rgb(15 30 23 / 0.06), 0 6px 16px -10px rgb(15 30 23 / 0.3);
+    box-shadow: var(--hairline), 0 1px 2px rgb(19 38 28 / 0.06), 0 6px 16px -10px rgb(19 38 28 / 0.3);
   }
   .icon-btn-danger {
     --ib-fg: var(--faint);
@@ -248,7 +278,7 @@ a {
     width: 100%;
     height: 52px;
     padding: 0 16px;
-    border-radius: 14px;
+    border-radius: 16px;
     background: var(--surface);
     border: 1px solid var(--border);
     font-size: 16px; /* 16px stops iPhones zooming on focus */
@@ -276,7 +306,7 @@ a {
   .field:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 4px rgb(21 115 71 / 0.14);
+    box-shadow: 0 0 0 4px rgb(23 89 58 / 0.14);
   }
 
   .label {
@@ -294,25 +324,44 @@ a {
   .panel {
     background: var(--surface);
     border-radius: var(--radius-card);
-    box-shadow: var(--hairline);
+    box-shadow: var(--hairline), var(--shadow-soft);
   }
 
-  /* The next walk: the jersey green, deepened, with the land's contour lines faintly behind. */
+  /* Small capitals above a group or a number: "NEXT WALK", "KM WALKED". */
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* The next walk: forest night just before sunrise. The sun glows from the top
+     right (where it sits in the logo) and the land's contour lines lie faintly behind. */
   .hero {
     position: relative;
     isolation: isolate;
+    overflow: hidden;
     color: #ffffff;
-    background: #0e4a2e;
+    background:
+      radial-gradient(75% 45% at 100% 0%, rgb(247 190 84 / 0.62), rgb(236 140 60 / 0.2) 50%, transparent 78%),
+      radial-gradient(90% 60% at 0% 105%, rgb(44 133 80 / 0.42), transparent 62%),
+      linear-gradient(175deg, #173426 0%, var(--night) 60%);
   }
   .hero::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    opacity: 0.14;
+    opacity: 0.13;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260' viewBox='0 0 420 260' fill='none' stroke='white' stroke-width='1.2'%3E%3Cpath d='M-20 210C60 170 120 215 200 190S330 120 440 150'/%3E%3Cpath d='M-20 180C50 140 130 185 205 158S320 92 440 118'/%3E%3Cpath d='M-20 150C40 112 135 152 208 126S315 66 440 88'/%3E%3Cpath d='M-20 120C35 86 138 120 210 96S312 42 440 58'/%3E%3Cpath d='M-20 90C30 60 140 88 212 66S310 18 440 30'/%3E%3Cpath d='M-20 240C70 200 115 245 195 222S335 150 440 182'/%3E%3C/svg%3E");
-    background-size: cover;
-    background-position: center;
+    background-size: 520px auto;
+    background-position: center bottom;
+  }
+
+  /* A quieter dark card (your record, a walk's numbers): night without the sunrise. */
+  .night {
+    color: #ffffff;
+    background: linear-gradient(165deg, var(--night-2), var(--night));
   }
 
   .chip {
@@ -416,9 +465,9 @@ dialog.sheet {
   padding: 24px;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 24px 60px rgb(15 30 23 / 0.22);
+  box-shadow: 0 24px 60px rgb(15 36 26 / 0.28);
 }
 dialog.sheet::backdrop {
-  background: rgb(15 30 23 / 0.45);
+  background: rgb(15 36 26 / 0.5);
   backdrop-filter: blur(2px);
 }

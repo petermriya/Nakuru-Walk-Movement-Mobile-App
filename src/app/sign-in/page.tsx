@@ -15,16 +15,20 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
   const joining = to.startsWith("/join/");
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pt-[12vh] pb-10">
-      <Logo size={64} />
-      <h1 className="display mt-8 text-[44px]">Nakuru Walk</h1>
-      <p className="mt-4 text-[19px] leading-snug">
-        {joining ? "You’re one tap from joining Nakuru Walk Movement." : "See the next walk, say you’re coming, and keep a record of every kilometre."}
-      </p>
+    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pb-10">
+      {/* First light: the club's dawn, before the first walk. */}
+      <header className="hero -mx-6 rounded-b-[40px] px-6 pt-[max(env(safe-area-inset-top),14vh)] pb-10 sm:mt-6 sm:rounded-[40px]">
+        <Logo size={60} />
+        <p className="eyebrow mt-8 text-sun">Nakuru Walk Movement</p>
+        <h1 className="display mt-3 text-[52px]">{joining ? "One tap and you’re in." : "Walk Nakuru with us."}</h1>
+        <p className="mt-4 text-[18px] leading-snug text-white/80">
+          {joining ? "You’re joining Nakuru Walk Movement." : "See the next walk, say you’re coming, and keep a record of every kilometre."}
+        </p>
+      </header>
       {error && <p className="panel mt-8 p-5 text-[16px]" role="alert">That sign-in didn’t finish. Nothing is wrong with your account. Try again below.</p>}
       {deleted && <p className="panel mt-8 p-5 text-[16px]" role="status">Your account and everything in it have been deleted.</p>}
       <OpenInBrowser className="mt-8" />
-      <div className="mt-10">
+      <div className="mt-8">
         {googleEnabled || testLinksEnabled ? (
           <>
             <SignInForm google={googleEnabled} testLinks={testLinksEnabled} next={to} />
