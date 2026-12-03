@@ -24,8 +24,17 @@ stamp="$(date +%Y-%m-%d-%H%M)"
 out="$DIR/nakuru-walk-$stamp.dump"
 tmp="$out.partial"
 
+# Keep the password out of the command line (where any process list would show it):
+# split it off into a private password file that pg_dump reads, and connect without it.
+url="$(cat "$URL_FILE")"
+rest="${url#*://}"; creds="${rest%%@*}"; user="${creds%%:*}"; pass="${creds#*:}"
+hostpart="${rest#*@}"; hostport="${hostpart%%/*}"; host="${hostport%%:*}"; port="${hostport##*:}"
+dbq="${hostpart#*/}"; db="${dbq%%\?*}"
+export PGPASSFILE="$HOME/.config/nakuru-walk/pgpass"
+( umask 077; printf '%s:%s:%s:%s:%s\n' "$host" "$port" "$db" "$user" "${${pass//\\/\\\\}//:/\\:}" > "$PGPASSFILE" )
+
 # Custom format: compressed, and pg_restore can bring back one table at a time.
-PGCONNECT_TIMEOUT=20 "$PG_DUMP" --format=custom --no-owner --no-privileges --dbname="$(cat "$URL_FILE")" --file="$tmp"
+PGCONNECT_TIMEOUT=20 "$PG_DUMP" --format=custom --no-owner --no-privileges --dbname="postgres://$user@$host:$port/$db?sslmode=require" --file="$tmp"
 mv "$tmp" "$out"
 chmod 600 "$out"
 
