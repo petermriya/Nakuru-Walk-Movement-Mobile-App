@@ -62,6 +62,15 @@
   --shadow-lift: var(--shadow-lift);
 }
 
+/* No elastic bounce past the top or bottom of a screen: in an installed app, dragging a
+   screen that fits (or past the end of one that doesn't) stretched it to show empty
+   ground and sprang back, which looked broken. Lists that scroll inside a screen keep
+   their own scrolling. */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
 html {
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
