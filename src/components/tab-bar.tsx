@@ -9,19 +9,30 @@ import { badgeText } from "@/lib/market";
 export type Tab = "walks" | "community" | "market" | "me" | "club";
 type Counts = { community: number; market: number; activity: number; chats: number };
 
-/** The member's unread counts, kept fresh: on each screen, when the app comes back to the front, and once a minute.
-    The total also goes on the home-screen icon, where the phone supports it. */
+/** The member's unread counts, kept fresh: on each screen, when the app comes back to the front, and every 2 minutes.
+    Moving between screens asks again at most every 20 seconds, and never while offline or in the background,
+    so the free database's few connections go further. The total also goes on the home-screen icon. */
+let lastAsked = 0;
+let lastCounts: Counts | null = null;
 export function useCounts() {
-  const [counts, setCounts] = useState<Counts | null>(null);
+  const [counts, setCounts] = useState<Counts | null>(lastCounts);
   const path = usePathname();
+  // Opening a place clears its count on the server; clear the remembered one too, so a
+  // reused answer never shows a count you've just looked at.
+  const seen = path === "/community" ? "community" : path === "/market" ? "market" : path === "/community/activity" ? "activity" : path.startsWith("/chats/") ? "chats" : null;
   useEffect(() => {
+    if (seen && lastCounts?.[seen]) lastCounts = { ...lastCounts, [seen]: 0 };
     let alive = true;
-    const load = async () => {
-      if (document.visibilityState !== "visible") return;
+    const load = async (force?: boolean | Event) => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      // A screen change soon after the last answer reuses it; coming back to the app (an Event) asks again.
+      if (force !== true && !(force instanceof Event) && Date.now() - lastAsked < 20_000) return;
+      lastAsked = Date.now();
       try {
         const r = await fetch("/api/counts", { cache: "no-store" });
         if (!r.ok || !alive) return;
         const c: Counts = await r.json();
+        lastCounts = c;
         setCounts(c);
         const total = c.community + c.market + c.activity + (c.chats ?? 0);
         const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
@@ -31,14 +42,14 @@ export function useCounts() {
     };
     load();
     document.addEventListener("visibilitychange", load);
-    const every = setInterval(load, 60_000);
+    const every = setInterval(() => load(true), 120_000);
     return () => {
       alive = false;
       document.removeEventListener("visibilitychange", load);
       clearInterval(every);
     };
-  }, [path]);
-  return counts;
+  }, [path, seen]);
+  return counts && seen && counts[seen] ? { ...counts, [seen]: 0 } : counts;
 }
 
 /** A small count on a tab or button. */

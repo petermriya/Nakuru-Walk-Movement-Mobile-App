@@ -190,7 +190,7 @@ export async function listingData(listingId: string, clubId: string) {
 export async function photoData(photoId: string, clubId: string) {
   if (!isId(photoId)) return null;
   const [row] = await db
-    .select({ mime: photos.mime, bytes: photos.bytes })
+    .select({ mime: photos.mime, bytes: photos.bytes, blobPath: photos.blobPath })
     .from(photos)
     .leftJoin(posts, eq(posts.id, photos.postId))
     .leftJoin(listings, eq(listings.id, photos.listingId))
@@ -203,7 +203,9 @@ export async function photoData(photoId: string, clubId: string) {
 
 /** What's new for this member since they last opened each place, in one trip:
     posts by others, live market items by others, and replies and likes on their own posts. */
-export async function unreadCounts(userId: string, clubId: string) {
+/** The member's unread counts. Without a club, it uses the member's own club in the same
+    query, so the tab bar's poll is a single database trip (the session comes from its cookie). */
+export async function unreadCounts(userId: string, clubId?: string) {
   const since = (col: string) => sql.raw(`coalesce(cm.${col}, cm.joined_at::timestamptz)`);
   const live = new Date(Date.now() - LISTING_DAYS * 86400_000);
   const { rows } = await db.execute<{ community: number; market: number; activity: number; chats: number }>(sql`
@@ -219,7 +221,8 @@ export async function unreadCounts(userId: string, clubId: string) {
       + (select count(*)::int from ${postLikes} k join ${posts} p on p.id = k.post_id where p.user_id = cm.user_id and k.user_id <> cm.user_id and k.created_at > ${since("activity_seen_at")})
       + (select count(*)::int from ${replyLikes} k join ${replies} r on r.id = k.reply_id where r.user_id = cm.user_id and k.user_id <> cm.user_id and k.created_at > ${since("activity_seen_at")}) as activity
     from ${clubMembers} cm
-    where cm.club_id = ${clubId} and cm.user_id = ${userId}`);
+    where cm.user_id = ${userId} ${clubId ? sql`and cm.club_id = ${clubId}` : sql``}
+    order by cm.joined_at limit 1`);
   return rows[0] ?? { community: 0, market: 0, activity: 0, chats: 0 };
 }
 

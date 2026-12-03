@@ -10,6 +10,8 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { db } from "@/db";
+import { binPaths, storePhotos } from "@/lib/photo-store";
+import { limited } from "@/lib/rate-limit";
 import { attendance, blocks, campaigns, chats, clubBans, clubMembers, clubs, listings, messages, photos, postLikes, posts, pushSubscriptions, replies, replyLikes, rsvps, user, walks } from "@/db/schema";
 import { auth, requireUser } from "@/lib/auth";
 import { membershipOf, requireAdmin, requireMember } from "@/lib/club";
@@ -55,6 +57,8 @@ export async function checkIn(walkId: string, checkinCode: string): Promise<Resu
   const { me, club } = await requireMember();
   const w = await walkOf(walkId, club.id);
   if (!w || w.cancelled) return { error: "That walk isn’t on." };
+  const slow = await limited(me.id, "checkin");
+  if (slow) return slow;
   if (w.checkinCode !== checkinCode) return { error: "That code is out of date. Ask an admin to show the code again." };
   if (!checkinOpen(w.startsAt, new Date())) return { error: "Checking in opens 3 hours before the walk and closes the day after." };
   await db.insert(attendance).values({ walkId: w.id, userId: me.id, km: w.distanceKm, method: "qr" }).onConflictDoNothing();
@@ -87,19 +91,24 @@ export async function saveProfile(_: unknown, form: FormData): Promise<Result> {
   const pics = await readPhotos(form);
   if ("error" in pics) return pics;
   const removePhoto = form.get("removePhoto") === "1";
+  if (pics.length) {
+    const slow = await limited(me.id, "photoChange");
+    if (slow) return slow;
+  }
+  const stored = await storePhotos(pics.slice(0, 1));
 
-  await db.transaction(async (tx) => {
+  await keepOrBin(stored, () => db.transaction(async (tx) => {
     let image: string | null | undefined;
     if (pics.length || removePhoto) {
       await tx.delete(photos).where(eq(photos.userId, me.id));
       image = null;
       if (pics.length) {
-        const [ph] = await tx.insert(photos).values({ userId: me.id, ...pics[0] }).returning({ id: photos.id });
+        const [ph] = await tx.insert(photos).values({ userId: me.id, ...stored[0] }).returning({ id: photos.id });
         image = `/api/photo/${ph.id}`;
       }
     }
     await tx.update(user).set({ name, phone, bio, ...(image !== undefined ? { image } : {}), updatedAt: new Date() }).where(eq(user.id, me.id));
-  });
+  }));
   // The signed-in copy of their name and photo is kept for a few minutes; read it afresh so every screen shows the new one now.
   try {
     await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true } });
@@ -161,6 +170,16 @@ async function readPhotos(form: FormData): Promise<Photo[] | { error: string }> 
   return out;
 }
 
+/** Save something with photos already sent to Blob; if the save fails, bin those files. */
+async function keepOrBin<T>(stored: { blobPath: string | null }[], save: () => Promise<T>): Promise<T> {
+  try {
+    return await save();
+  } catch (e) {
+    await binPaths(stored.map((p) => p.blobPath)).catch(() => {});
+    throw e;
+  }
+}
+
 /* ───────────── The club feed ───────────── */
 
 const refreshFeed = (postId?: string) => {
@@ -183,11 +202,14 @@ export async function createPost(_: unknown, form: FormData): Promise<Result> {
   // A gentle cap, so one person (or a stuck phone) can't flood the feed.
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(posts).where(and(eq(posts.userId, me.id), gt(posts.createdAt, new Date(Date.now() - 86400_000))));
   if (n >= 20) return { error: "That’s a lot of posts for one day. Try again tomorrow." };
-  const postId = await db.transaction(async (tx) => {
+  const slow = await limited(me.id, "post");
+  if (slow) return slow;
+  const stored = await storePhotos(pics);
+  const postId = await keepOrBin(stored, () => db.transaction(async (tx) => {
     const [p] = await tx.insert(posts).values({ clubId: club.id, userId: me.id, body: parsed.value }).returning({ id: posts.id });
-    if (pics.length) await tx.insert(photos).values(pics.map((ph, i) => ({ postId: p.id, position: i, ...ph })));
+    if (stored.length) await tx.insert(photos).values(stored.map((ph, i) => ({ postId: p.id, position: i, ...ph })));
     return p.id;
-  });
+  }));
   refreshFeed();
   // Tell everyone else in the club, after the poster already has their answer.
   const note = postNote({ id: postId, authorName: await nameNow(me.id, me.name), body: parsed.value, photoCount: pics.length });
@@ -223,6 +245,8 @@ export async function addReply(_: unknown, form: FormData): Promise<Result> {
   if (!p) return { error: "That post is gone." };
   const body = String(form.get("body") ?? "").replace(/\r\n/g, "\n").trim().slice(0, REPLY_MAX);
   if (!body) return { error: "Write a reply first." };
+  const slow = await limited(me.id, "comment");
+  if (slow) return slow;
 
   let parent: { id: string; userId: string } | null = null;
   const parentId = form.get("parentId");
@@ -310,11 +334,12 @@ export async function createListing(_: unknown, form: FormData): Promise<Result>
   const pics = await readPhotos(form);
   if ("error" in pics) return pics;
   if ((await liveCount(me.id)) >= MAX_LIVE_LISTINGS) return { error: `You can have ${MAX_LIVE_LISTINGS} items up at a time. Mark one as sold or take one down first.` };
-  const id = await db.transaction(async (tx) => {
+  const stored = await storePhotos(pics);
+  const id = await keepOrBin(stored, () => db.transaction(async (tx) => {
     const [l] = await tx.insert(listings).values({ ...parsed.value, clubId: club.id, userId: me.id }).returning({ id: listings.id });
-    if (pics.length) await tx.insert(photos).values(pics.map((ph, i) => ({ listingId: l.id, position: i, ...ph })));
+    if (stored.length) await tx.insert(photos).values(stored.map((ph, i) => ({ listingId: l.id, position: i, ...ph })));
     return l.id;
-  });
+  }));
   refreshMarket();
   redirect(`/market/${id}?posted=1`);
 }
@@ -328,13 +353,18 @@ export async function updateListing(_: unknown, form: FormData): Promise<Result>
   if ("error" in parsed) return { error: parsed.error };
   const pics = await readPhotos(form);
   if ("error" in pics) return pics;
-  await db.transaction(async (tx) => {
+  if (pics.length) {
+    const slow = await limited(me.id, "photoChange");
+    if (slow) return slow;
+  }
+  const stored = await storePhotos(pics);
+  await keepOrBin(stored, () => db.transaction(async (tx) => {
     await tx.update(listings).set(parsed.value).where(eq(listings.id, l.id));
-    if (pics.length) {
+    if (stored.length) {
       await tx.delete(photos).where(eq(photos.listingId, l.id));
-      await tx.insert(photos).values(pics.map((ph, i) => ({ listingId: l.id, position: i, ...ph })));
+      await tx.insert(photos).values(stored.map((ph, i) => ({ listingId: l.id, position: i, ...ph })));
     }
-  });
+  }));
   refreshMarket(l.id);
   redirect(`/market/${l.id}?saved=1`);
 }
@@ -533,6 +563,10 @@ export async function startChat(personId: string): Promise<Result> {
   if (!m) return { error: "That person isn’t in the club any more." };
   if (await blockedBetween(me.id, personId)) return { error: "You can’t message this person." };
   const p = pair(me.id, personId);
+  const [had] = await db.select({ id: chats.id }).from(chats).where(and(eq(chats.clubId, club.id), eq(chats.userA, p.userA), eq(chats.userB, p.userB)));
+  if (had) redirect(`/chats/${had.id}`);
+  const slow = await limited(me.id, "newChat");
+  if (slow) return slow;
   await db.insert(chats).values({ clubId: club.id, ...p }).onConflictDoNothing();
   const [c] = await db.select({ id: chats.id }).from(chats).where(and(eq(chats.clubId, club.id), eq(chats.userA, p.userA), eq(chats.userB, p.userB)));
   redirect(`/chats/${c.id}`);
@@ -554,6 +588,8 @@ export async function sendMessage(chatId: string, body: string): Promise<{ error
   if ("error" in parsed) return { error: parsed.error };
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(messages).where(and(eq(messages.userId, me.id), gt(messages.createdAt, new Date(Date.now() - 86400_000))));
   if (n >= MESSAGES_PER_DAY) return { error: "That’s a lot of messages for one day. Try again tomorrow." };
+  const slow = await limited(me.id, "message");
+  if (slow) return slow;
 
   const now = new Date();
   const [row] = await db.transaction(async (tx) => {
@@ -603,6 +639,8 @@ export async function sendTestNotification(): Promise<Result> {
   if (!pushReady) return { error: "Notifications aren’t set up on the server yet." };
   const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, me.id));
   if (!subs.length) return { error: "This phone isn’t signed up for notifications yet. Turn them on first." };
+  const slow = await limited(me.id, "testPush");
+  if (slow) return slow;
   const sent = await sendToMany(subs, { title: "Nakuru Walk", body: "Notifications work on this phone. See you on the next walk!", url: "/me", tag: "test", renotify: true });
   if (!sent) return { error: "The notification couldn’t be sent. Turn notifications off and on again, then try once more." };
   return { ok: true };
