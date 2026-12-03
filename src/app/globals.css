@@ -62,13 +62,26 @@
   --shadow-lift: var(--shadow-lift);
 }
 
-/* No elastic bounce past the top or bottom of a screen: in an installed app, dragging a
-   screen that fits (or past the end of one that doesn't) stretched it to show empty
-   ground and sprang back, which looked broken. Lists that scroll inside a screen keep
-   their own scrolling. */
-html,
-body {
-  overscroll-behavior-y: none;
+/* In the installed app only: no elastic bounce past the top or bottom of a screen (it
+   stretched to show empty ground and sprang back, which looked broken). Pulling down at the
+   top still reloads, through our own <PullRefresh>. In a browser tab we leave the browser
+   alone, so its own pull-to-reload keeps working. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+}
+
+/* A screen at least as tall as the phone's screen (sign-in, chat). In the installed app it uses
+   the measured height (--app-h, set in layout.tsx), because 100dvh is wrong there on iPhones. */
+.full-h {
+  min-height: 100dvh;
+}
+@media (display-mode: standalone) {
+  .full-h {
+    min-height: var(--app-h, 100dvh);
+  }
 }
 
 html {
@@ -468,7 +481,7 @@ a {
 dialog.sheet {
   margin: auto;
   width: min(440px, calc(100vw - 32px));
-  max-height: calc(100dvh - 48px);
+  max-height: calc(var(--app-h, 100dvh) - 48px);
   border: 0;
   border-radius: 28px;
   padding: 24px;

@@ -21,7 +21,7 @@ export default async function QrPage({ params }: PageProps<"/w/[id]/qr">) {
   const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#13261a", light: "#ffffff" } });
 
   return (
-    <main className="flex min-h-dvh flex-col items-center bg-accent px-6 pt-[max(env(safe-area-inset-top),16px)] pb-10 text-white">
+    <main className="flex full-h flex-col items-center bg-accent px-6 pt-[max(env(safe-area-inset-top),16px)] pb-10 text-white">
       <KeepFresh />
       <div className="flex w-full max-w-[420px] items-center">
         <Link href={`/w/${walk.id}`} className="-ml-2 inline-flex h-11 items-center gap-1 pr-3 pl-2 text-[15px] text-white/80">

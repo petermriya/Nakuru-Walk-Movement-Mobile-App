@@ -98,7 +98,7 @@ export function ChatThread({ chatId, meId, other, iBlocked, blockedMe, initial, 
   const seenId = theirSeen ? msgs.filter((m) => m.userId === meId && !m.pending && m.createdAt <= theirSeen).at(-1)?.id : undefined;
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[560px]">
+    <div className="mx-auto full-h w-full max-w-[560px]">
       <header className="sticky top-0 z-20 flex items-center gap-2 bg-ground/90 px-2 pt-[max(env(safe-area-inset-top),8px)] pb-2 backdrop-blur-xl">
         <IconButton href="/chats" label="All messages">
           <Icon.back className="size-6" />

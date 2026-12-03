@@ -15,7 +15,7 @@ export default async function Welcome({ searchParams }: PageProps<"/welcome">) {
   if (s && (await membershipOf(s.user.id))) redirect("/home");
   const removed = s ? await removalOf(s.user.id) : null;
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pt-[12vh] pb-10">
+    <main className="mx-auto flex full-h w-full max-w-[440px] flex-col px-6 pt-[12vh] pb-10">
       <Logo size={56} />
       <p className="eyebrow mt-8 -mb-5 text-sun-deep">Nakuru Walk Movement</p>
       {removed ? (

@@ -26,7 +26,7 @@ export default async function Here({ params, searchParams }: PageProps<"/w/[id]/
   const wrong = code !== walk.checkinCode;
   const open = checkinOpen(walk.startsAt, new Date());
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pt-[10vh] pb-10">
+    <main className="mx-auto flex full-h w-full max-w-[440px] flex-col px-6 pt-[10vh] pb-10">
       <Logo size={48} />
       <p className="mt-8 text-[15px] font-semibold text-accent">{formatTime(walk.startsAt)}, {kmText(walk.distanceKm)}</p>
       <h1 className="display mt-1 text-[34px]">{walk.title}</h1>

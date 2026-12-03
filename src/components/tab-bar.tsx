@@ -42,10 +42,13 @@ export function useCounts() {
     };
     load();
     document.addEventListener("visibilitychange", load);
+    const pulled = () => load(true); // pulled down to reload
+    addEventListener("nw:refresh", pulled);
     const every = setInterval(() => load(true), 120_000);
     return () => {
       alive = false;
       document.removeEventListener("visibilitychange", load);
+      removeEventListener("nw:refresh", pulled);
       clearInterval(every);
     };
   }, [path, seen]);

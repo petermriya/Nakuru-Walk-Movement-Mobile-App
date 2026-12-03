@@ -15,7 +15,7 @@ export default async function SignIn({ searchParams }: PageProps<"/sign-in">) {
   const joining = to.startsWith("/join/");
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pb-10">
+    <main className="mx-auto flex full-h w-full max-w-[440px] flex-col px-6 pb-10">
       {/* First light: the club's dawn, before the first walk. */}
       <header className="hero -mx-6 rounded-b-[40px] px-6 pt-[max(env(safe-area-inset-top),14vh)] pb-10 sm:mt-6 sm:rounded-[40px]">
         <Logo size={60} />
