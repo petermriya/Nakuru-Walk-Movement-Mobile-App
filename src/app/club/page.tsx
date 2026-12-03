@@ -46,7 +46,7 @@ export default async function Club({ searchParams }: PageProps<"/club">) {
         <div className="panel p-5">
           <div className="flex items-baseline justify-between gap-3">
             <p className="display text-[26px]">{usedMb} MB</p>
-            <p className="text-[14px] text-muted">of {DB_LIMIT_MB} MB free plan</p>
+            <p className="text-[14px] text-muted">of {DB_LIMIT_MB} MB, shared</p>
           </div>
           <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`${Math.round((usedMb / DB_LIMIT_MB) * 100)}% used`}>
             <div className={`h-full rounded-full ${full ? "bg-negative" : usedMb > PHOTO_STOP_MB * 0.75 ? "bg-sun" : "bg-accent"}`} style={{ width: `${Math.min(100, Math.max(2, (usedMb / DB_LIMIT_MB) * 100))}%` }} />
@@ -54,7 +54,7 @@ export default async function Club({ searchParams }: PageProps<"/club">) {
           <p className="mt-3 text-[14px] leading-snug text-muted">
             {full
               ? "Full for new photos. Posts and items still go up without them. Ask Peter about removing old photos or a bigger plan."
-              : `Photos take most of the space. New photos stop at ${PHOTO_STOP_MB} MB so the app never runs out.`}
+              : `The free database is shared with Peter’s other apps. Photos take most of this app’s part. New photos stop at ${PHOTO_STOP_MB} MB so nothing runs out.`}
           </p>
         </div>
       </Section>
